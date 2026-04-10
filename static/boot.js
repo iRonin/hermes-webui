@@ -22,11 +22,18 @@ function closeMobileSidebar(){
   const overlay=$('mobileOverlay');
   if(sidebar)sidebar.classList.remove('mobile-open');
   if(overlay)overlay.classList.remove('visible');
+  closeMobileFiles();
 }
 function toggleMobileFiles(){
   const panel=document.querySelector('.rightpanel');
   if(!panel)return;
-  panel.classList.toggle('mobile-open');
+  const isOpen=panel.classList.contains('mobile-open');
+  if(isOpen){closeMobileFiles();}
+  else{panel.classList.add('mobile-open');}
+}
+function closeMobileFiles(){
+  const panel=document.querySelector('.rightpanel');
+  if(panel)panel.classList.remove('mobile-open');
 }
 function mobileSwitchPanel(name){
   // Switch the panel content view

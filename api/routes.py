@@ -1077,8 +1077,27 @@ def _handle_sessions_cleanup(handler, body, zero_only=False):
 def _handle_chat_start(handler, body):
     try: require(body, 'session_id')
     except ValueError as e: return bad(handler, str(e))
-    try: s = get_session(body['session_id'])
-    except KeyError: return bad(handler, 'Session not found', 404)
+    sid = str(body['session_id'])
+    try:
+        s = get_session(sid)
+    except KeyError:
+        # Fallback for CLI sessions not loaded in WebUI memory
+        cli_meta = None
+        for cs in get_cli_sessions():
+            if cs['session_id'] == sid:
+                cli_meta = cs
+                break
+        if not cli_meta:
+            return bad(handler, 'Session not found', 404)
+        # Import the CLI session into WebUI store so streaming works
+        msgs = get_cli_session_messages(sid)
+        if not msgs:
+            return bad(handler, 'Session messages not found', 404)
+        from api.models import import_cli_session, title_from as _title_from
+        title = _title_from(msgs, cli_meta.get('title', 'CLI Session'))
+        model = cli_meta.get('model', 'unknown')
+        ws = cli_meta.get('workspace', str(DEFAULT_WORKSPACE))
+        s = import_cli_session(sid, title, msgs, model, profile=cli_meta.get('profile'))
     msg = str(body.get('message', '')).strip()
     if not msg: return bad(handler, 'message is required')
     attachments = [str(a) for a in (body.get('attachments') or [])][:20]
